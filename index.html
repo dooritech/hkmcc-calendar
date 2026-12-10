@@ -1,803 +1,888 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>성당 신자 달력 배분 시스템</title>
-<style>
-  :root {
-    --bg: #f4f6f9;
-    --card: #ffffff;
-    --text: #1e293b;
-    --muted: #64748b;
-    --border: #e2e8f0;
-    --primary: #2563eb;
-    --primary-hover: #1d4ed8;
-    --green: #16a34a;
-    --green-bg: #dcfce7;
-    --green-text: #15803d;
-    --amber: #f59e0b;
-    --amber-bg: #fef3c7;
-    --amber-text: #b45309;
-    --purple: #7c3aed;
-    --purple-bg: #ede9fe;
-    --purple-text: #5b21b6;
-  }
-  * { box-sizing: border-box; }
-  body {
-    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
-    background: var(--bg);
-    color: var(--text);
-    margin: 0;
-    padding: 16px;
-    line-height: 1.45;
-  }
-  .wrap { max-width: 920px; margin: 0 auto; }
-  .header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 10px;
-    margin-bottom: 10px;
-  }
-  h1 { font-size: 21px; margin: 0; font-weight: 800; }
-  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-  button, select, input {
-    font-family: inherit;
-    font-size: 14px;
-  }
-  button {
-    padding: 8px 14px;
-    border: none;
-    border-radius: 8px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background 0.15s, opacity 0.15s;
-  }
-  button:disabled { opacity: 0.5; cursor: not-allowed; }
-  .btn-primary { background: var(--primary); color: #fff; }
-  .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
-  .btn-receive { background: var(--green); color: #fff; padding: 6px 12px; font-size: 13px; }
-  .btn-receive:hover:not(:disabled) { background: #15803d; }
-  .btn-cancel { background: #e2e8f0; color: #334155; padding: 6px 10px; font-size: 12px; }
-  .btn-cancel:hover:not(:disabled) { background: #cbd5e1; }
-  .btn-sub { background: var(--card); border: 1px solid #cbd5e1; color: #334155; }
-  .btn-sub:hover:not(:disabled) { background: #f8fafc; }
-  .btn-chip {
-    background: var(--card);
-    border: 1px solid #cbd5e1;
-    color: #334155;
-    padding: 5px 10px;
-    font-size: 12px;
-    border-radius: 999px;
-  }
-  .btn-chip.active {
-    background: var(--primary);
-    border-color: var(--primary);
-    color: #fff;
-  }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>온라인 가족 등록 시스템 (Google 시트 연동)</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --success: #15803d;
+      --success-bg: #f0fdf4;
+      --info-bg: #eff6ff;
+      --radius: 10px;
+    }
 
-  .sync-bar {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 8px 12px;
-    font-size: 12px;
-    color: var(--muted);
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-bottom: 12px;
-  }
-  .sync-bar input {
-    flex: 1;
-    min-width: 220px;
-    padding: 6px 10px;
-    border: 1px solid #cbd5e1;
-    border-radius: 6px;
-    font-size: 12px;
-  }
+    * {
+      box-sizing: border-box;
+    }
 
-  .stats {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-    gap: 10px;
-    margin-bottom: 12px;
-  }
-  .stat {
-    background: var(--card);
-    padding: 11px 14px;
-    border-radius: 10px;
-    border: 1px solid var(--border);
-    font-size: 12px;
-    color: var(--muted);
-  }
-  .stat b {
-    font-size: 18px;
-    color: var(--text);
-    display: block;
-    margin-top: 2px;
-  }
-  .stat.done b { color: var(--green-text); }
-  .stat.wait b { color: var(--amber-text); }
-  .stat.newfam b { color: var(--purple-text); }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
 
-  .new-box {
-    background: var(--card);
-    border: 1px solid #ddd6fe;
-    border-left: 5px solid var(--purple);
-    border-radius: 12px;
-    padding: 12px 16px;
-    margin-bottom: 14px;
-  }
-  .new-box-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-bottom: 8px;
-  }
-  .new-box-title {
-    font-weight: 700;
-    font-size: 14px;
-    color: var(--purple-text);
-  }
-  .new-items {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-  .new-tag {
-    background: var(--purple-bg);
-    color: var(--purple-text);
-    border: 1px solid #c4b5fd;
-    padding: 4px 10px;
-    border-radius: 999px;
-    font-size: 12px;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  .new-tag:hover { background: #ddd6fe; }
+    .container {
+      max-width: 860px;
+      margin: 32px auto;
+      padding: 0 16px 48px;
+    }
 
-  .toolbar {
-    display: flex;
-    gap: 8px;
-    margin-bottom: 10px;
-    flex-wrap: wrap;
-  }
-  .toolbar input[type="text"] {
-    flex: 1;
-    min-width: 220px;
-    padding: 10px 12px;
-    border: 1px solid #cbd5e1;
-    border-radius: 8px;
-    font-size: 15px;
-    background: var(--card);
-  }
-  .toolbar select {
-    padding: 10px 12px;
-    border: 1px solid #cbd5e1;
-    border-radius: 8px;
-    background: var(--card);
-  }
+    .header {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 24px;
+      margin-bottom: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
 
-  .district-chips {
-    display: flex;
-    gap: 6px;
-    flex-wrap: wrap;
-    margin-bottom: 14px;
-  }
+    .header h1 {
+      margin: 0;
+      font-size: 1.35rem;
+    }
 
-  .card {
-    background: var(--card);
-    border-radius: 12px;
-    padding: 14px 16px;
-    margin-bottom: 10px;
-    border: 1px solid var(--border);
-    border-left: 5px solid var(--amber);
-  }
-  .card.done { border-left-color: var(--green); background: #fafdfb; }
-  .card-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 8px;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-  .fid { font-size: 12px; font-weight: 700; color: var(--muted); }
-  .badge {
-    padding: 3px 8px;
-    border-radius: 999px;
-    font-size: 12px;
-    font-weight: 700;
-  }
-  .badge-wait { background: var(--amber-bg); color: var(--amber-text); }
-  .badge-done { background: var(--green-bg); color: var(--green-text); }
-  .badge-new { background: var(--purple-bg); color: var(--purple-text); margin-left: 4px; }
-  .member {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 7px 0;
-    border-top: 1px solid #f1f5f9;
-    gap: 8px;
-  }
-  .m-info { font-size: 15px; }
-  .m-sub { font-size: 13px; color: var(--muted); margin-left: 6px; }
-  .empty {
-    text-align: center;
-    padding: 36px 16px;
-    background: var(--card);
-    border-radius: 12px;
-    border: 1px solid var(--border);
-  }
+    .header p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
 
-  dialog {
-    border: none;
-    border-radius: 14px;
-    padding: 20px;
-    width: 92%;
-    max-width: 500px;
-    box-shadow: 0 12px 30px rgba(0,0,0,0.22);
-    color: var(--text);
-  }
-  dialog::backdrop { background: rgba(15, 23, 42, 0.45); }
-  .frow { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
-  .frow input, .frow select {
-    flex: 1;
-    min-width: 120px;
-    font-size: 14px;
-    padding: 8px 10px;
-    border: 1px solid #cbd5e1;
-    border-radius: 8px;
-    background: #fff;
-  }
-  .m-remove {
-    background: #fee2e2;
-    color: #b91c1c;
-    padding: 6px 9px;
-    font-size: 12px;
-  }
-</style>
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      background: var(--info-bg);
+      color: var(--primary);
+      border: 1px solid #bfdbfe;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .tab-btn {
+      padding: 13px 16px;
+      font-size: 1rem;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--card);
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      margin-bottom: 16px;
+    }
+
+    .section-title {
+      margin: 0 0 16px;
+      font-size: 1.08rem;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 680px) {
+      .grid-2, .grid-4 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .field {
+      margin-bottom: 14px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .req {
+      color: var(--danger);
+      margin-left: 2px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-family: inherit;
+      background: #fff;
+      color: var(--text);
+    }
+
+    input[readonly] {
+      background: #f1f5f9;
+      color: #334155;
+      font-weight: 700;
+    }
+
+    input.invalid, select.invalid {
+      border-color: var(--danger);
+      background: var(--danger-bg);
+    }
+
+    .error-text {
+      color: var(--danger);
+      font-size: 0.82rem;
+      margin-top: 4px;
+      display: none;
+    }
+
+    .error-text.show {
+      display: block;
+    }
+
+    .member-box {
+      border: 1px solid #dbeafe;
+      background: #f8fafc;
+      border-radius: 8px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    .member-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      font-weight: 700;
+      font-size: 0.92rem;
+    }
+
+    .btn {
+      padding: 10px 16px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: #fff;
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #f8fafc;
+    }
+
+    .btn-danger-sm {
+      padding: 5px 10px;
+      font-size: 0.8rem;
+      background: #fff;
+      color: var(--danger);
+      border: 1px solid #fecaca;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+      margin-top: 18px;
+    }
+
+    .alert {
+      padding: 12px 14px;
+      border-radius: 8px;
+      margin-top: 14px;
+      font-size: 0.92rem;
+      display: none;
+    }
+
+    .alert.show {
+      display: block;
+    }
+
+    .alert.error {
+      background: var(--danger-bg);
+      color: var(--danger);
+      border: 1px solid #fecaca;
+    }
+
+    .alert.success {
+      background: var(--success-bg);
+      color: var(--success);
+      border: 1px solid #bbf7d0;
+    }
+
+    .household-summary {
+      background: var(--info-bg);
+      border: 1px solid #bfdbfe;
+      border-radius: 8px;
+      padding: 16px;
+      margin-top: 14px;
+      display: none;
+    }
+
+    .household-summary.show {
+      display: block;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px 16px;
+      font-size: 0.92rem;
+      margin-bottom: 12px;
+    }
+
+    @media (max-width: 680px) {
+      .summary-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 8px;
+      margin-bottom: 14px;
+      background: #fff;
+      font-size: 0.88rem;
+    }
+
+    th, td {
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      text-align: left;
+    }
+
+    th {
+      background: #f1f5f9;
+      font-weight: 700;
+    }
+
+    .confirm-check {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #fff;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid #93c5fd;
+      margin-bottom: 14px;
+      font-weight: 600;
+      font-size: 0.92rem;
+    }
+
+    .confirm-check input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      margin: 0;
+    }
+
+    .hidden {
+      display: none;
+    }
+  </style>
 </head>
 <body>
-<div class="wrap">
-  <div class="header">
-    <h1>성당 신자 달력 배분 시스템</h1>
-    <div class="btn-row">
-      <button class="btn-sub" onclick="loadData(true)">새로고침</button>
-      <button class="btn-sub" onclick="exportCsv()">CSV 내보내기</button>
-      <button class="btn-primary" onclick="openModal()">+ 신규 가족 등록</button>
+  <div class="container">
+    <div class="header">
+      <div>
+        <h1>온라인 가족 등록 시스템</h1>
+        <p>Google 시트 실시간 연동 (신규 가정 등록 및 기존 가정 FID 조회·추가)</p>
+      </div>
+      <span class="badge" id="connectionBadge">Google 시트 연결 대기</span>
     </div>
-  </div>
 
-  <div class="sync-bar">
-    <span id="syncStatus">로컬 데이터 준비됨</span>
-    <div style="display:flex; gap:6px; flex:1; max-width:460px;">
-      <input type="text" id="apiUrlInput" placeholder="https://script.google.com/macros/s/AKfycby8H83_MxTdqccImtCi85V_shDJE-_JQ4QrwZq69MAz8TXQEaNw2oLHLo5OvolT8fh2KQ/exec">
-      <button class="btn-sub" style="padding:5px 10px; font-size:12px;" onclick="saveApiUrl()">연결/저장</button>
+    <div class="tabs">
+      <button type="button" class="tab-btn active" id="tabNewBtn" onclick="switchTab('new')">
+        새 가정 등록
+      </button>
+      <button type="button" class="tab-btn" id="tabExistingBtn" onclick="switchTab('existing')">
+        기존 가정 추가 (FID 검색)
+      </button>
     </div>
-  </div>
 
-  <div class="stats">
-    <div class="stat">전체 가정<b id="stTotal">-</b></div>
-    <div class="stat done">수령 완료<b id="stDone">-</b></div>
-    <div class="stat wait">미수령 가정<b id="stWait">-</b></div>
-    <div class="stat newfam">신규 등록 가정<b id="stNew">-</b></div>
-  </div>
+    <!-- 1. 새 가정 등록 -->
+    <section class="card" id="newHouseholdSection">
+      <h2 class="section-title">새 가정 정보 입력</h2>
 
-  <div class="new-box" id="newFamilySection">
-    <div class="new-box-head">
-      <span class="new-box-title">신규 등록 가정: <span id="newFamilyCountText">0가정</span></span>
-      <span style="font-size:12px; color:var(--muted);">클릭하면 해당 가정 카드로 이동합니다</span>
-    </div>
-    <div class="new-items" id="newFamilyList">
-      <span style="font-size:13px; color:var(--muted);">아직 새로 등록된 가정이 없습니다.</span>
-    </div>
-  </div>
-
-  <div class="toolbar">
-    <input type="text" id="q" placeholder="신자 이름, 세례명, 전화번호(뒷자리), FID 검색..." oninput="render()">
-    <select id="filterDistrict" onchange="syncChipActive(); render();">
-      <option value="ALL">전체 구역 보기</option>
-    </select>
-    <select id="filterStatus" onchange="render()">
-      <option value="ALL">전체 상태</option>
-      <option value="WAIT">미수령만</option>
-      <option value="DONE">수령완료만</option>
-      <option value="NEW">신규등록만</option>
-    </select>
-  </div>
-
-  <div class="district-chips" id="districtChips"></div>
-  <div id="list"></div>
-</div>
-
-<dialog id="regModal">
-  <h3 style="margin-top:0; margin-bottom:10px;">신규 가족 / 구성원 등록</h3>
-  <div style="margin-bottom:10px; font-size:13px;">
-    <label><input type="radio" name="regType" value="NEW" checked onchange="toggleFidInput()"> 새 가정으로 등록</label>
-    <label style="margin-left:14px;"><input type="radio" name="regType" value="ADD" onchange="toggleFidInput()"> 기존 가정(FID)에 추가</label>
-  </div>
-
-  <div id="existingFidBox" style="display:none; margin-bottom:8px;">
-    <input type="text" id="inFid" placeholder="기존 가정번호 입력 (예: FID-0012)" style="width:100%; padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px;">
-  </div>
-
-  <div id="newFamMeta">
-    <div class="frow">
-      <select id="inDistrict" aria-label="구역 선택"></select>
-      <input type="text" id="inBan" placeholder="반 (예: 1)">
-    </div>
-    <div class="frow">
-      <input type="text" id="inAddr" placeholder="주소 (선택)">
-      <input type="text" id="inCity" placeholder="도시 (선택)">
-    </div>
-  </div>
-
-  <div style="font-size:13px; font-weight:700; margin:10px 0 6px;">가족 구성원 목록</div>
-  <div id="memberInputs"></div>
-  <button type="button" class="btn-sub" style="width:100%; margin-bottom:10px;" onclick="addMemberRow()">+ 가족 구성원 추가</button>
-
-  <label style="display:block; font-size:14px; margin-bottom:14px;">
-    <input type="checkbox" id="receiveNow" checked> 등록과 동시에 달력 1부 수령 처리
-  </label>
-
-  <div style="display:flex; justify-content:flex-end; gap:8px;">
-    <button type="button" class="btn-sub" onclick="document.getElementById('regModal').close()">취소</button>
-    <button type="button" class="btn-primary" id="btnSubmitReg" onclick="submitReg()">등록 완료</button>
-  </div>
-</dialog>
-
-<script>
-// 업로드된 명단(CSV) 기반 초기 데이터는 첨부된 index.html 파일에 포함되어 있습니다.
-const SEED_RECORDS = window.SEED_RECORDS || [];
-const SEED_DISTRICTS = window.SEED_DISTRICTS || ['노스 산호세','라이트하우스','로스 알토스','밀피타스','사라토가 캠벨','사우스 카운티','산타클라라','센트럴산호세','써니베일','알마덴','없음','웨스트 산호세','웨스트 쿠퍼티노','이스트 쿠퍼티노','캠브리안','팔로알토','프리몬트'];
-const STORAGE_KEY = 'parish_calendar_records_v1';
-const API_KEY = 'parish_calendar_api_url_v1';
-
-let rawRecords = [];
-
-function normalizeDistrict(d) {
-  const s = String(d || '').trim();
-  if (!s) return '없음';
-  const compact = s.replace(/\s+/g, '');
-  const map = {
-    '노스산호세': '노스 산호세',
-    '로스알토스': '로스 알토스',
-    '사라토가캠벨': '사라토가 캠벨',
-    '사우스카운티': '사우스 카운티',
-    '웨스트산호세': '웨스트 산호세',
-    '웨스트쿠퍼티노': '웨스트 쿠퍼티노',
-    '이스트쿠퍼티노': '이스트 쿠퍼티노'
-  };
-  return map[compact] || s;
-}
-
-function loadLocal() {
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved) {
-      const parsed = JSON.parse(saved);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-    }
-  } catch (e) {}
-  return SEED_RECORDS.map(r => ({ ...r }));
-}
-
-function saveLocal() {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(rawRecords));
-  } catch (e) {}
-}
-
-function getApiUrl() {
-  return (localStorage.getItem(API_KEY) || '').trim();
-}
-
-function saveApiUrl() {
-  const val = document.getElementById('apiUrlInput').value.trim();
-  localStorage.setItem(API_KEY, val);
-  loadData(true);
-}
-
-async function loadData(forceRemote = false) {
-  rawRecords = loadLocal();
-  populateDistrictOptions();
-  render();
-
-  const apiUrl = getApiUrl();
-  const statusEl = document.getElementById('syncStatus');
-  if (!apiUrl) {
-    statusEl.textContent = '로컬 저장소(localStorage) 모드 · 구글 시트 URL 입력 시 실시간 동기화 가능';
-    return;
-  }
-  statusEl.textContent = '구글 시트 동기화 중...';
-  try {
-    const res = await fetch(apiUrl);
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const data = await res.json();
-    if (data && data.ok && Array.isArray(data.records)) {
-      const existingNewFids = new Set(rawRecords.filter(r => r.new).map(r => r.f));
-      rawRecords = data.records.map(r => ({
-        ...r,
-        d: normalizeDistrict(r.d),
-        new: Boolean(r.new) || existingNewFids.has(r.f)
-      }));
-      saveLocal();
-      populateDistrictOptions();
-      const now = new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-      statusEl.textContent = `구글 시트 연결됨 (최근 동기화: ${now})`;
-      render();
-    } else {
-      throw new Error('잘못된 응답 형식');
-    }
-  } catch (err) {
-    statusEl.textContent = `연결 오류 (${err.message}) · 현재 로컬 데이터로 동작 중`;
-  }
-}
-
-async function postRemote(payload) {
-  const apiUrl = getApiUrl();
-  if (!apiUrl) return;
-  try {
-    await fetch(apiUrl, {
-      method: 'POST',
-      mode: 'no-cors',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify(payload)
-    });
-  } catch (e) {
-    console.warn('원격 전송 실패:', e);
-  }
-}
-
-function getAllDistricts() {
-  const set = new Set(SEED_DISTRICTS.map(normalizeDistrict));
-  rawRecords.forEach(r => set.add(normalizeDistrict(r.d)));
-  return Array.from(set).sort((a, b) => a.localeCompare(b, 'ko'));
-}
-
-function populateDistrictOptions() {
-  const districts = getAllDistricts();
-  const filterSel = document.getElementById('filterDistrict');
-  const currentFilter = filterSel.value || 'ALL';
-  filterSel.innerHTML = `<option value="ALL">전체 구역 보기 (${districts.length}개 구역)</option>` +
-    districts.map(d => `<option value="${escapeAttr(d)}">${escapeHtml(d)}</option>`).join('');
-  filterSel.value = Array.from(filterSel.options).some(o => o.value === currentFilter) ? currentFilter : 'ALL';
-
-  const regSel = document.getElementById('inDistrict');
-  const currentReg = regSel.value;
-  regSel.innerHTML = `<option value="">-- 구역 선택 --</option>` +
-    districts.map(d => `<option value="${escapeAttr(d)}">${escapeHtml(d)}</option>`).join('');
-  if (currentReg) regSel.value = currentReg;
-
-  const chipsEl = document.getElementById('districtChips');
-  chipsEl.innerHTML = `<button type="button" class="btn-chip ${filterSel.value === 'ALL' ? 'active' : ''}" data-d="ALL" onclick="selectDistrict('ALL')">전체 구역</button>` +
-    districts.map(d => `<button type="button" class="btn-chip ${filterSel.value === d ? 'active' : ''}" data-d="${escapeAttr(d)}" onclick="selectDistrict('${escapeJs(d)}')">${escapeHtml(d)}</button>`).join('');
-}
-
-function selectDistrict(d) {
-  document.getElementById('filterDistrict').value = d;
-  syncChipActive();
-  render();
-}
-
-function syncChipActive() {
-  const cur = document.getElementById('filterDistrict').value;
-  document.querySelectorAll('#districtChips .btn-chip').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.d === cur);
-  });
-}
-
-function groupFamilies(records) {
-  const map = new Map();
-  records.forEach(r => {
-    const fid = String(r.f || '').trim() || 'FID-UNKNOWN';
-    const dist = normalizeDistrict(r.d);
-    if (!map.has(fid)) {
-      map.set(fid, {
-        fid,
-        district: dist,
-        ban: String(r.r || '').trim(),
-        addr: [r.a, r.c].filter(Boolean).join(', '),
-        status: '',
-        isNew: Boolean(r.new),
-        members: []
-      });
-    }
-    const fam = map.get(fid);
-    fam.members.push({ ...r, d: dist });
-    if (r.s && !fam.status) fam.status = String(r.s).trim();
-    if (r.new) fam.isNew = true;
-  });
-  return Array.from(map.values());
-}
-
-function nowStamp() {
-  const d = new Date();
-  const pad = n => String(n).padStart(2, '0');
-  return `${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
-
-async function doReceive(fid, recipientName) {
-  const famList = rawRecords.filter(r => r.f === fid);
-  const already = famList.find(r => r.s && String(r.s).trim() !== '');
-  if (already) {
-    alert('이미 다른 가족 구성원이 수령했습니다: ' + already.s);
-    render();
-    return;
-  }
-  const stamp = `${recipientName} (${nowStamp()})`;
-  rawRecords.forEach(r => {
-    if (r.f === fid) r.s = stamp;
-  });
-  saveLocal();
-  render();
-  await postRemote({ action: 'receive', fid, recipientName });
-}
-
-async function doCancel(fid) {
-  if (!confirm('이 가정의 달력 수령 표시를 취소하시겠습니까?')) return;
-  rawRecords.forEach(r => {
-    if (r.f === fid) r.s = '';
-  });
-  saveLocal();
-  render();
-  await postRemote({ action: 'cancel', fid });
-}
-
-function openModal(prefillName = '') {
-  document.getElementById('memberInputs').innerHTML = '';
-  document.getElementById('inFid').value = '';
-  document.getElementById('inBan').value = '';
-  document.getElementById('inAddr').value = '';
-  document.getElementById('inCity').value = '';
-  document.getElementById('receiveNow').checked = true;
-  addMemberRow(prefillName);
-  document.getElementById('regModal').showModal();
-}
-
-function toggleFidInput() {
-  const isAdd = document.querySelector('input[name="regType"]:checked').value === 'ADD';
-  document.getElementById('existingFidBox').style.display = isAdd ? 'block' : 'none';
-  document.getElementById('newFamMeta').style.display = isAdd ? 'none' : 'block';
-}
-
-function addMemberRow(name = '') {
-  const div = document.createElement('div');
-  div.className = 'frow';
-  div.innerHTML = `
-    <input type="text" class="mn" placeholder="이름*" value="${escapeAttr(name)}">
-    <input type="text" class="mb" placeholder="세례명">
-    <input type="text" class="mt" placeholder="전화번호">
-    <button type="button" class="m-remove" onclick="this.parentElement.remove()">삭제</button>
-  `;
-  document.getElementById('memberInputs').appendChild(div);
-}
-
-async function submitReg() {
-  const members = [];
-  document.querySelectorAll('#memberInputs .frow').forEach(row => {
-    const n = row.querySelector('.mn').value.trim();
-    if (n) {
-      members.push({
-        n,
-        b: row.querySelector('.mb').value.trim(),
-        t: row.querySelector('.mt').value.trim()
-      });
-    }
-  });
-  if (members.length === 0) {
-    alert('최소 1명의 이름을 입력하세요.');
-    return;
-  }
-
-  const isAdd = document.querySelector('input[name="regType"]:checked').value === 'ADD';
-  let targetFid = isAdd ? document.getElementById('inFid').value.trim().toUpperCase() : '';
-
-  let maxPid = 0;
-  let maxFidNum = 0;
-  let existingFamMeta = null;
-  let existingStamp = '';
-
-  rawRecords.forEach(r => {
-    const pid = parseInt(r.p, 10);
-    if (!isNaN(pid) && pid > maxPid) maxPid = pid;
-    const m = String(r.f || '').match(/FID-(\d+)/i);
-    if (m) {
-      const num = parseInt(m[1], 10);
-      if (!isNaN(num) && num > maxFidNum) maxFidNum = num;
-    }
-    if (targetFid && String(r.f).trim().toUpperCase() === targetFid) {
-      if (!existingFamMeta) existingFamMeta = r;
-      if (r.s && !existingStamp) existingStamp = String(r.s).trim();
-    }
-  });
-
-  if (!targetFid) {
-    targetFid = 'FID-' + String(maxFidNum + 1).padStart(4, '0');
-  }
-
-  const receiveNow = document.getElementById('receiveNow').checked;
-  const stamp = existingStamp || (receiveNow ? `${members[0].n} (${nowStamp()})` : '');
-
-  const dVal = isAdd
-    ? normalizeDistrict(existingFamMeta ? existingFamMeta.d : '없음')
-    : normalizeDistrict(document.getElementById('inDistrict').value || '없음');
-  const rVal = isAdd ? (existingFamMeta ? existingFamMeta.r : '') : document.getElementById('inBan').value.trim();
-  const aVal = isAdd ? (existingFamMeta ? existingFamMeta.a : '') : document.getElementById('inAddr').value.trim();
-  const cVal = isAdd ? (existingFamMeta ? existingFamMeta.c : '') : document.getElementById('inCity').value.trim();
-
-  const newRows = members.map((m, idx) => ({
-    p: maxPid + idx + 1,
-    f: targetFid,
-    n: m.n,
-    b: m.b,
-    t: m.t,
-    e: '',
-    a: aVal,
-    c: cVal,
-    z: '',
-    d: dVal,
-    r: rVal,
-    s: stamp,
-    new: true
-  }));
-
-  rawRecords = rawRecords.concat(newRows);
-  saveLocal();
-  populateDistrictOptions();
-  document.getElementById('regModal').close();
-  render();
-
-  await postRemote({
-    action: 'register',
-    fid: isAdd ? targetFid : '',
-    d: dVal,
-    r: rVal,
-    a: aVal,
-    c: cVal,
-    receiveNow,
-    members
-  });
-}
-
-function focusFid(fid) {
-  document.getElementById('filterDistrict').value = 'ALL';
-  document.getElementById('filterStatus').value = 'ALL';
-  syncChipActive();
-  const qInput = document.getElementById('q');
-  qInput.value = fid;
-  render();
-  qInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
-}
-
-function render() {
-  const families = groupFamilies(rawRecords);
-  const doneCount = families.filter(f => f.status).length;
-  const newFamilies = families.filter(f => f.isNew);
-
-  document.getElementById('stTotal').textContent = families.length + '가정';
-  document.getElementById('stDone').textContent = doneCount + '가정';
-  document.getElementById('stWait').textContent = (families.length - doneCount) + '가정';
-  document.getElementById('stNew').textContent = newFamilies.length + '가정';
-  document.getElementById('newFamilyCountText').textContent = newFamilies.length + '가정';
-
-  const newListEl = document.getElementById('newFamilyList');
-  if (newFamilies.length === 0) {
-    newListEl.innerHTML = '<span style="font-size:13px; color:var(--muted);">아직 새로 등록된 가정이 없습니다.</span>';
-  } else {
-    newListEl.innerHTML = newFamilies.map(f => {
-      const names = f.members.map(m => m.n).join(', ');
-      return `<button type="button" class="new-tag" onclick="focusFid('${escapeJs(f.fid)}')">${escapeHtml(f.fid)} · ${escapeHtml(names)} (${escapeHtml(f.district)})</button>`;
-    }).join('');
-  }
-
-  const q = document.getElementById('q').value.trim().toLowerCase();
-  const qDigits = q.replace(/\D/g, '');
-  const distFilter = document.getElementById('filterDistrict').value;
-  const stFilter = document.getElementById('filterStatus').value;
-
-  const filtered = families.filter(f => {
-    if (distFilter !== 'ALL' && f.district !== distFilter) return false;
-    if (stFilter === 'WAIT' && f.status) return false;
-    if (stFilter === 'DONE' && !f.status) return false;
-    if (stFilter === 'NEW' && !f.isNew) return false;
-    if (!q) return true;
-    if (f.fid.toLowerCase().includes(q)) return true;
-    if (f.district.toLowerCase().includes(q)) return true;
-    return f.members.some(m => {
-      const nameMatch = String(m.n || '').toLowerCase().includes(q) || String(m.b || '').toLowerCase().includes(q);
-      const phoneDigits = String(m.t || '').replace(/\D/g, '');
-      const phoneMatch = qDigits.length >= 2 && phoneDigits.includes(qDigits);
-      return nameMatch || phoneMatch;
-    });
-  });
-
-  const listEl = document.getElementById('list');
-  if (filtered.length === 0) {
-    listEl.innerHTML = `<div class="empty">
-      <p style="margin-top:0;">검색된 신자나 가정이 없습니다.</p>
-      <button type="button" class="btn-primary" onclick="openModal('${escapeJs(q)}')">+ 신규 가족으로 등록하기</button>
-    </div>`;
-    return;
-  }
-
-  listEl.innerHTML = filtered.slice(0, 100).map(f => `
-    <div class="card ${f.status ? 'done' : ''}">
-      <div class="card-top">
-        <div>
-          <span class="fid">${escapeHtml(f.fid)}</span>
-          ${f.isNew ? '<span class="badge badge-new">신규</span>' : ''}
-          <span class="m-sub">${escapeHtml(f.district)} ${f.ban ? escapeHtml(f.ban) + '반' : ''} ${f.addr ? '· ' + escapeHtml(f.addr) : ''}</span>
+      <div class="grid-2">
+        <div class="field">
+          <label for="newFid">자동 발급 FID</label>
+          <input type="text" id="newFid" readonly placeholder="불러오는 중..." />
         </div>
-        <div>
-          ${f.status
-            ? `<span class="badge badge-done">수령완료: ${escapeHtml(f.status)}</span> <button type="button" class="btn-cancel" onclick="doCancel('${escapeJs(f.fid)}')">수령 취소</button>`
-            : `<span class="badge badge-wait">미수령</span>`
-          }
+        <div class="field">
+          <label for="householdName">가정명 (선택)</label>
+          <input type="text" id="householdName" placeholder="예: 김민수 가정" />
         </div>
       </div>
-      ${f.members.map(m => `
-        <div class="member">
-          <div class="m-info">
-            <b>${escapeHtml(m.n)}</b>
-            ${m.b ? `<span class="m-sub">${escapeHtml(m.b)}</span>` : ''}
-            ${m.t ? `<span class="m-sub">${escapeHtml(m.t)}</span>` : ''}
-          </div>
-          ${!f.status ? `<button type="button" class="btn-receive" onclick="doReceive('${escapeJs(f.fid)}', '${escapeJs(m.n)}')">수령</button>` : ''}
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="city">도시 <span class="req">*</span></label>
+          <input type="text" id="city" placeholder="예: 서울특별시 / 수원시" />
+          <div class="error-text" id="cityError">도시는 필수 입력 항목입니다.</div>
         </div>
-      `).join('')}
-    </div>
-  `).join('');
-}
+        <div class="field">
+          <label for="phone">대표 연락처</label>
+          <input type="tel" id="phone" placeholder="예: 010-1234-5678" />
+        </div>
+      </div>
 
-function exportCsv() {
-  const headers = ['PID','FID','이름','세례명','전화번호','email','address','city','zipcode','구역','반','달력수령','신규여부'];
-  const lines = [headers.join(',')];
-  rawRecords.forEach(r => {
-    const vals = [
-      r.p, r.f, r.n, r.b, r.t, r.e, r.a, r.c, r.z, r.d, r.r, r.s, r.new ? 'Y' : ''
-    ].map(v => '"' + String(v ?? '').replace(/"/g, '""') + '"');
-    lines.push(vals.join(','));
-  });
-  const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = '신자_달력배분_현황.csv';
-  a.click();
-  URL.revokeObjectURL(url);
-}
+      <div class="field">
+        <label for="address">주소 <span class="req">*</span></label>
+        <input type="text" id="address" placeholder="도로명 또는 지번 주소, 상세주소를 입력하세요" />
+        <div class="error-text" id="addressError">주소는 필수 입력 항목입니다.</div>
+      </div>
 
-function escapeHtml(str) {
-  return String(str ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
+      <div class="field">
+        <label for="memo">비고</label>
+        <input type="text" id="memo" placeholder="특이사항 (선택)" />
+      </div>
 
-function escapeAttr(str) {
-  return escapeHtml(str).replace(/'/g, '&#39;');
-}
+      <h2 class="section-title" style="margin-top: 24px;">가족 구성원 입력</h2>
+      <div id="newMembersContainer"></div>
 
-function escapeJs(str) {
-  return String(str ?? '')
-    .replace(/\\/g, '\\\\')
-    .replace(/'/g, "\\'")
-    .replace(/"/g, '\\"')
-    .replace(/\n/g, '\\n');
-}
+      <button type="button" class="btn btn-secondary" onclick="addNewMemberRow()">
+        + 가족 구성원 추가
+      </button>
 
-document.getElementById('apiUrlInput').value = getApiUrl();
-loadData(false);
-</script>
+      <div class="actions">
+        <button type="button" class="btn btn-secondary" onclick="resetNewHouseholdForm()">초기화</button>
+        <button type="button" class="btn btn-primary" id="submitNewHouseholdBtn" onclick="submitNewHousehold()">
+          Google 시트에 새 가정 등록
+        </button>
+      </div>
+
+      <div class="alert" id="newAlert"></div>
+    </section>
+
+    <!-- 2. 기존 가정 추가 -->
+    <section class="card hidden" id="existingHouseholdSection">
+      <h2 class="section-title">FID 검색 및 가정 확인</h2>
+
+      <div class="field">
+        <label for="searchFidInput">가정 FID 입력 <span class="req">*</span></label>
+        <div style="display: flex; gap: 10px;">
+          <input
+            type="text"
+            id="searchFidInput"
+            placeholder="예: FID-1001"
+            onkeydown="if(event.key === 'Enter') { event.preventDefault(); lookupHouseholdByFid(); }"
+          />
+          <button type="button" class="btn btn-primary" id="searchFidBtn" onclick="lookupHouseholdByFid()">
+            검색
+          </button>
+        </div>
+        <div class="error-text" id="searchFidError">FID를 입력해주세요.</div>
+      </div>
+
+      <div class="alert" id="lookupAlert"></div>
+
+      <div class="household-summary" id="householdSummary">
+        <h3 style="margin: 0 0 10px; font-size: 1rem;">조회된 가정 정보 확인</h3>
+        <div class="summary-grid" id="summaryDetails"></div>
+
+        <strong style="font-size: 0.92rem;">기존 등록 구성원</strong>
+        <table>
+          <thead>
+            <tr>
+              <th>이름</th>
+              <th>관계</th>
+              <th>생년월일</th>
+              <th>연락처</th>
+            </tr>
+          </thead>
+          <tbody id="existingMembersTbody"></tbody>
+        </table>
+
+        <label class="confirm-check" for="confirmHouseholdCheckbox">
+          <input type="checkbox" id="confirmHouseholdCheckbox" onchange="toggleAddMemberForm()" />
+          <span>위 조회된 가정 정보 및 기존 구성원을 확인했으며, 이 가정에 새 구성원을 추가합니다.</span>
+        </label>
+
+        <div id="addMemberFormArea" class="hidden">
+          <h3 style="margin: 8px 0 12px; font-size: 1rem;">추가할 가족 구성원 정보</h3>
+          <div class="grid-4">
+            <div class="field">
+              <label for="addMemberName">이름 <span class="req">*</span></label>
+              <input type="text" id="addMemberName" placeholder="이름" />
+            </div>
+            <div class="field">
+              <label for="addMemberRelation">관계</label>
+              <input type="text" id="addMemberRelation" placeholder="예: 배우자, 자녀" />
+            </div>
+            <div class="field">
+              <label for="addMemberBirth">생년월일</label>
+              <input type="date" id="addMemberBirth" />
+            </div>
+            <div class="field">
+              <label for="addMemberPhone">연락처</label>
+              <input type="tel" id="addMemberPhone" placeholder="010-0000-0000" />
+            </div>
+          </div>
+
+          <div class="actions">
+            <button type="button" class="btn btn-primary" id="submitAddMemberBtn" onclick="submitExistingMember()">
+              Google 시트에 구성원 추가
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // 반드시 본인의 Google Apps Script 웹 앱 배포 URL로 교체하세요.
+    const GAS_WEB_APP_URL = '여기에_구글_앱스_스크립트_웹앱_URL_입력';
+
+    let verifiedHousehold = null;
+    let memberRowCounter = 0;
+
+    function isConfiguredUrl() {
+      return (
+        typeof GAS_WEB_APP_URL === 'string' &&
+        GAS_WEB_APP_URL.trim().startsWith('https://script.google.com/macros/s/')
+      );
+    }
+
+    function updateConnectionBadge() {
+      const badge = document.getElementById('connectionBadge');
+      if (isConfiguredUrl()) {
+        badge.textContent = 'Google 시트 온라인 연동 활성';
+        badge.style.background = '#f0fdf4';
+        badge.style.color = '#15803d';
+        badge.style.borderColor = '#bbf7d0';
+      } else {
+        badge.textContent = '웹 앱 URL 설정 필요';
+        badge.style.background = '#fef2f2';
+        badge.style.color = '#dc2626';
+        badge.style.borderColor = '#fecaca';
+      }
+    }
+
+    async function apiGet(params) {
+      if (!isConfiguredUrl()) {
+        throw new Error('GAS_WEB_APP_URL에 유효한 Google Apps Script 웹 앱 URL을 먼저 입력해주세요.');
+      }
+      const query = new URLSearchParams(params).toString();
+      const res = await fetch(`${GAS_WEB_APP_URL}?${query}`, { method: 'GET' });
+      const data = await res.json();
+      if (!data.ok) {
+        throw new Error(data.error || '요청 처리 중 오류가 발생했습니다.');
+      }
+      return data;
+    }
+
+    async function apiPost(payload) {
+      if (!isConfiguredUrl()) {
+        throw new Error('GAS_WEB_APP_URL에 유효한 Google Apps Script 웹 앱 URL을 먼저 입력해주세요.');
+      }
+      const res = await fetch(GAS_WEB_APP_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!data.ok) {
+        throw new Error(data.error || '저장 처리 중 오류가 발생했습니다.');
+      }
+      return data;
+    }
+
+    function showAlert(elId, type, message) {
+      const el = document.getElementById(elId);
+      el.className = `alert show ${type}`;
+      el.textContent = message;
+    }
+
+    function hideAlert(elId) {
+      const el = document.getElementById(elId);
+      el.className = 'alert';
+      el.textContent = '';
+    }
+
+    function switchTab(tab) {
+      const isNew = tab === 'new';
+      document.getElementById('tabNewBtn').classList.toggle('active', isNew);
+      document.getElementById('tabExistingBtn').classList.toggle('active', !isNew);
+      document.getElementById('newHouseholdSection').classList.toggle('hidden', !isNew);
+      document.getElementById('existingHouseholdSection').classList.toggle('hidden', isNew);
+
+      if (isNew) {
+        fetchNextFid();
+      }
+    }
+
+    async function fetchNextFid() {
+      const fidInput = document.getElementById('newFid');
+      fidInput.value = '조회 중...';
+      try {
+        const data = await apiGet({ action: 'getNextFid' });
+        fidInput.value = data.nextFid;
+      } catch (err) {
+        fidInput.value = '';
+        showAlert('newAlert', 'error', err.message);
+      }
+    }
+
+    function addNewMemberRow(defaults = {}) {
+      memberRowCounter += 1;
+      const idx = memberRowCounter;
+      const container = document.getElementById('newMembersContainer');
+      const div = document.createElement('div');
+      div.className = 'member-box';
+      div.id = `member-row-${idx}`;
+      div.innerHTML = `
+        <div class="member-header">
+          <span>구성원 #${idx}</span>
+          ${idx > 1 ? `<button type="button" class="btn-danger-sm" onclick="removeMemberRow(${idx})">삭제</button>` : ''}
+        </div>
+        <div class="grid-4">
+          <div class="field" style="margin-bottom:0;">
+            <label>이름 <span class="req">*</span></label>
+            <input type="text" class="m-name" value="${defaults.name || ''}" placeholder="이름" />
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label>관계</label>
+            <input type="text" class="m-relation" value="${defaults.relation || (idx === 1 ? '세대주' : '가족')}" placeholder="예: 세대주, 배우자, 자녀" />
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label>생년월일</label>
+            <input type="date" class="m-birth" value="${defaults.birthDate || ''}" />
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label>연락처</label>
+            <input type="tel" class="m-phone" value="${defaults.phone || ''}" placeholder="010-0000-0000" />
+          </div>
+        </div>
+      `;
+      container.appendChild(div);
+    }
+
+    function removeMemberRow(idx) {
+      const row = document.getElementById(`member-row-${idx}`);
+      if (row) row.remove();
+    }
+
+    function validateNewHouseholdForm() {
+      let valid = true;
+      const cityEl = document.getElementById('city');
+      const addressEl = document.getElementById('address');
+      const cityError = document.getElementById('cityError');
+      const addressError = document.getElementById('addressError');
+
+      const cityVal = cityEl.value.trim();
+      const addressVal = addressEl.value.trim();
+
+      if (!cityVal) {
+        cityEl.classList.add('invalid');
+        cityError.classList.add('show');
+        valid = false;
+      } else {
+        cityEl.classList.remove('invalid');
+        cityError.classList.remove('show');
+      }
+
+      if (!addressVal) {
+        addressEl.classList.add('invalid');
+        addressError.classList.add('show');
+        valid = false;
+      } else {
+        addressEl.classList.remove('invalid');
+        addressError.classList.remove('show');
+      }
+
+      const memberBoxes = Array.from(document.querySelectorAll('#newMembersContainer .member-box'));
+      const members = [];
+
+      for (const box of memberBoxes) {
+        const nameInput = box.querySelector('.m-name');
+        const name = nameInput.value.trim();
+        if (!name) {
+          nameInput.classList.add('invalid');
+          valid = false;
+        } else {
+          nameInput.classList.remove('invalid');
+          members.push({
+            name,
+            relation: box.querySelector('.m-relation').value.trim(),
+            birthDate: box.querySelector('.m-birth').value,
+            phone: box.querySelector('.m-phone').value.trim()
+          });
+        }
+      }
+
+      if (members.length === 0) {
+        valid = false;
+      }
+
+      return { valid, city: cityVal, address: addressVal, members };
+    }
+
+    async function submitNewHousehold() {
+      hideAlert('newAlert');
+      const { valid, city, address, members } = validateNewHouseholdForm();
+
+      if (!valid) {
+        showAlert('newAlert', 'error', '필수 항목(도시, 주소 및 구성원 이름)을 모두 입력해주세요.');
+        return;
+      }
+
+      let fid = document.getElementById('newFid').value.trim();
+      if (!fid || fid === '조회 중...') {
+        await fetchNextFid();
+        fid = document.getElementById('newFid').value.trim();
+      }
+
+      const btn = document.getElementById('submitNewHouseholdBtn');
+      btn.disabled = true;
+      btn.textContent = '저장 중...';
+
+      try {
+        const payload = {
+          action: 'createHousehold',
+          fid,
+          householdName: document.getElementById('householdName').value.trim(),
+          phone: document.getElementById('phone').value.trim(),
+          city,
+          address,
+          memo: document.getElementById('memo').value.trim(),
+          members
+        };
+        const result = await apiPost(payload);
+        showAlert('newAlert', 'success', result.message || `${fid} 가정이 Google 시트에 등록되었습니다.`);
+        resetNewHouseholdForm(false);
+        await fetchNextFid();
+      } catch (err) {
+        showAlert('newAlert', 'error', err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Google 시트에 새 가정 등록';
+      }
+    }
+
+    function resetNewHouseholdForm(reloadFid = true) {
+      document.getElementById('householdName').value = '';
+      document.getElementById('city').value = '';
+      document.getElementById('phone').value = '';
+      document.getElementById('address').value = '';
+      document.getElementById('memo').value = '';
+      document.getElementById('city').classList.remove('invalid');
+      document.getElementById('address').classList.remove('invalid');
+      document.getElementById('cityError').classList.remove('show');
+      document.getElementById('addressError').classList.remove('show');
+      document.getElementById('newMembersContainer').innerHTML = '';
+      memberRowCounter = 0;
+      addNewMemberRow();
+      if (reloadFid) {
+        fetchNextFid();
+      }
+    }
+
+    async function lookupHouseholdByFid() {
+      hideAlert('lookupAlert');
+      const input = document.getElementById('searchFidInput');
+      const errEl = document.getElementById('searchFidError');
+      const fid = input.value.trim().toUpperCase();
+
+      verifiedHousehold = null;
+      document.getElementById('householdSummary').classList.remove('show');
+      document.getElementById('confirmHouseholdCheckbox').checked = false;
+      document.getElementById('addMemberFormArea').classList.add('hidden');
+
+      if (!fid) {
+        input.classList.add('invalid');
+        errEl.classList.add('show');
+        return;
+      }
+
+      input.classList.remove('invalid');
+      errEl.classList.remove('show');
+
+      const btn = document.getElementById('searchFidBtn');
+      btn.disabled = true;
+      btn.textContent = '검색 중...';
+
+      try {
+        const data = await apiGet({ action: 'lookupFid', fid });
+        verifiedHousehold = data.household;
+        renderHouseholdSummary(data.household, data.members || []);
+      } catch (err) {
+        showAlert('lookupAlert', 'error', err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '검색';
+      }
+    }
+
+    function renderHouseholdSummary(household, members) {
+      const summaryEl = document.getElementById('householdSummary');
+      const detailsEl = document.getElementById('summaryDetails');
+      const tbody = document.getElementById('existingMembersTbody');
+
+      detailsEl.innerHTML = `
+        <div><strong>FID:</strong> ${escapeHtml(household.fid)}</div>
+        <div><strong>가정명:</strong> ${escapeHtml(household.householdName || '-')}</div>
+        <div><strong>도시:</strong> ${escapeHtml(household.city || '-')}</div>
+        <div><strong>연락처:</strong> ${escapeHtml(household.phone || '-')}</div>
+        <div style="grid-column: 1 / -1;"><strong>주소:</strong> ${escapeHtml(household.address || '-')}</div>
+      `;
+
+      if (members.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; color:#64748b;">등록된 구성원이 없습니다.</td></tr>`;
+      } else {
+        tbody.innerHTML = members
+          .map(
+            (m) => `
+          <tr>
+            <td>${escapeHtml(m.name)}</td>
+            <td>${escapeHtml(m.relation || '-')}</td>
+            <td>${escapeHtml(m.birthDate || '-')}</td>
+            <td>${escapeHtml(m.phone || '-')}</td>
+          </tr>
+        `
+          )
+          .join('');
+      }
+
+      summaryEl.classList.add('show');
+    }
+
+    function toggleAddMemberForm() {
+      const checked = document.getElementById('confirmHouseholdCheckbox').checked;
+      document.getElementById('addMemberFormArea').classList.toggle('hidden', !checked);
+    }
+
+    async function submitExistingMember() {
+      hideAlert('lookupAlert');
+      const checked = document.getElementById('confirmHouseholdCheckbox').checked;
+      if (!verifiedHousehold || !checked) {
+        showAlert('lookupAlert', 'error', '가정 정보를 검색하고 확인 체크박스를 선택해주세요.');
+        return;
+      }
+
+      const nameInput = document.getElementById('addMemberName');
+      const name = nameInput.value.trim();
+      if (!name) {
+        nameInput.classList.add('invalid');
+        showAlert('lookupAlert', 'error', '추가할 구성원의 이름을 입력해주세요.');
+        return;
+      }
+      nameInput.classList.remove('invalid');
+
+      const btn = document.getElementById('submitAddMemberBtn');
+      btn.disabled = true;
+      btn.textContent = '추가 중...';
+
+      try {
+        const result = await apiPost({
+          action: 'addMember',
+          fid: verifiedHousehold.fid,
+          member: {
+            name,
+            relation: document.getElementById('addMemberRelation').value.trim(),
+            birthDate: document.getElementById('addMemberBirth').value,
+            phone: document.getElementById('addMemberPhone').value.trim()
+          }
+        });
+
+        showAlert('lookupAlert', 'success', result.message || '구성원이 추가되었습니다.');
+        document.getElementById('addMemberName').value = '';
+        document.getElementById('addMemberRelation').value = '';
+        document.getElementById('addMemberBirth').value = '';
+        document.getElementById('addMemberPhone').value = '';
+        document.getElementById('confirmHouseholdCheckbox').checked = false;
+        document.getElementById('addMemberFormArea').classList.add('hidden');
+
+        // 추가된 구성원을 반영해 최신 목록 다시 조회
+        const refreshed = await apiGet({ action: 'lookupFid', fid: verifiedHousehold.fid });
+        verifiedHousehold = refreshed.household;
+        renderHouseholdSummary(refreshed.household, refreshed.members || []);
+      } catch (err) {
+        showAlert('lookupAlert', 'error', err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Google 시트에 구성원 추가';
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // 초기화 실행
+    updateConnectionBadge();
+    addNewMemberRow();
+    fetchNextFid();
+  </script>
 </body>
 </html>
